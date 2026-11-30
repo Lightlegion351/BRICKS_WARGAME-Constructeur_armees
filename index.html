@@ -124,6 +124,7 @@ button.addp{width:100%;aspect-ratio:3/4;display:grid;place-content:center;gap:4p
 .pt{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:10px}
 .rc{position:relative;min-height:54px;padding:8px;border:0;border-radius:10px;font:700 13px/1.15 BW,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45);overflow-wrap:anywhere}
+.wtip{display:block;width:100%;aspect-ratio:520/703;object-fit:cover;border:3px solid #000;box-sizing:border-box;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .eqtip{position:fixed;z-index:95;width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;display:flex;flex-direction:column;gap:10px;pointer-events:none;scrollbar-width:none}.eqtip::-webkit-scrollbar{display:none}
 .eqtip .tb{background:#1b2229;color:#e9edf0;border:1px solid #4a5560;border-radius:12px;padding:12px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55);font:13px/1.42 system-ui,sans-serif;flex:none}
 .eqtip[hidden]{display:none}
@@ -278,7 +279,7 @@ button.addp{width:100%;aspect-ratio:3/4;display:grid;place-content:center;gap:4p
   <div class="binder" id="ulist"></div>
   </div>
 </main>
-<div class="appver" id="appver"><div>v0.24</div><div id="credit"></div></div>
+<div class="appver" id="appver"><div>v0.25</div><div id="credit"></div></div>
 <div class="ov" id="ov" hidden></div>
 <div class="pv" id="pv" hidden></div>
 <div class="ov cdx" id="cdx" hidden></div>
@@ -814,11 +815,20 @@ function hideTip(){tipBtn=null;const t=$('#eqtip');if(t)t.hidden=true;}
 function showTip(btn){
   if(!pk||!btn)return hideTip();
   const it=pk.items[+btn.dataset.pv];if(!it||!it.val||(it.lk&&!full()))return hideTip();
+  if(pk.key==='p'){const pr=PROF.find(x=>x.id===it.val),im=pr&&SEC[pr.name];if(!im)return hideTip();
+    let t=$('#eqtip');if(!t){t=document.createElement('div');t.id='eqtip';t.className='eqtip';t.setAttribute('role','tooltip');document.body.appendChild(t);}
+    tipBtn=btn;t.innerHTML=`<img class="wtip" src="${im}" alt="${esc(it.label)}">`;t.hidden=false;
+    const vw=document.documentElement.clientWidth,vh=window.innerHeight,pp=btn.closest('.pp').getBoundingClientRect(),b=btn.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
+    let left=pp.right+12;if(left+tw>vw-8)left=pp.left-12-tw;if(left<8)left=Math.max(8,Math.min(vw-tw-8,b.left+b.width/2-tw/2));
+    let top=Math.max(8,Math.min(vh-th-8,b.top+b.height/2-th/2));
+    if(left<pp.right&&left+tw>pp.left)top=b.bottom+8+th<=vh-8?b.bottom+8:Math.max(8,b.top-th-8);
+    t.style.left=left+'px';t.style.top=top+'px';return;}
   const [id,vr]=String(it.val).split(':'),e0=eqOf(id),html=descOf(id),vi=EQV[id]&&EQV[id][vr||'_'],vtx=vi?varOf(id,vr):'',vnm=vi&&e0&&vr?vn(e0,vr):'',vtitle=!vi?'':(id==='ciblage'||id==='m_visee')?(lang==='en'?'Target marker':'Marqueur cible'):id==='sortileges'?(lang==='en'?capF(vnm)+' marker':'Marqueur '+vnm):capF(vnm);
-  if(!html&&!eqIc(id))return hideTip();
+  if(!WCARD[id]&&!html&&!eqIc(id))return hideTip();
   const e=eqOf(id);
   let t=$('#eqtip');if(!t){t=document.createElement('div');t.id='eqtip';t.className='eqtip';t.setAttribute('role','tooltip');document.body.appendChild(t);}
   tipBtn=btn;
+  if(WCARD[id]&&!vr){t.innerHTML=`<img class="wtip" src="${WCARD[id]}" alt="${esc(it.label)}">`;}else
   t.innerHTML=`${vi?`<div class="tb"><h4>${vi.ic?gi(vi.ic):''}${esc(vtitle)}${hdOf(id+':'+vr)}</h4>${vtx}</div>`:''}<div class="tb"><h4>${eqIc(id)}${esc(vi&&e?en_(e):it.label)}${vr?'':hdOf(id)}</h4>${html}</div>`;
   t.hidden=false;
   const vw=document.documentElement.clientWidth,vh=window.innerHeight,pp=btn.closest('.pp').getBoundingClientRect(),b=btn.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
@@ -836,6 +846,10 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('#pv .rc');if(b){if(b!==tipBtn)showTip(b);}else if(tipBtn)hideTip();});
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('#pv .rc');if(b)showTip(b);});
 document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#pv .rc'))hideTip();});
+let addDown=false;
+document.addEventListener('pointerdown',e=>{addDown=!!(e.target.closest&&e.target.closest('[data-uok]'));},true);
+function cancelAdd(){if(!uadding)return;uadding=false;newUName='';renderU();}
+document.addEventListener('focusout',e=>{if(e.target.id==='newunit'&&!addDown){setTimeout(()=>{if(uadding&&document.activeElement!==$('#newunit'))cancelAdd();},0);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();},true);
 // Centre les fenêtres (liste de choix, dialogue) sur la carte principale quand elle est ouverte
 function centerOnCard(){
@@ -1217,7 +1231,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='keyin'){t.v
 document.addEventListener('keydown',e=>{
   if(cdxOpen&&cdxDoc&&DOCS[cdxDoc]&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();cdxPg=Math.max(0,Math.min(DOCS[cdxDoc].p.length-1,cdxPg+(e.key==='ArrowLeft'?-1:1)));renderCdx();}
   else if(e.target.id==='newarmy'&&e.key==='Enter'){e.preventDefault();createArmy();}
-  else if(e.target.id==='newunit'&&e.key==='Enter'){e.preventDefault();createUnit();}
+  else if(e.target.id==='newunit'&&e.key==='Enter'){e.preventDefault();createUnit();}else if(e.target.id==='newunit'&&e.key==='Escape'){e.preventDefault();cancelAdd();}
   else if(e.target.id==='keyin'&&e.key==='Enter'){e.preventDefault();keySubmit();}
   else if(e.key==='Escape'){
     if(keyOpen){keyOpen=false;renderKeyDlg();return;}
